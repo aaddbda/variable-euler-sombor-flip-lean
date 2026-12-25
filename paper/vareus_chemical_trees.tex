@@ -1,7 +1,10 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.4cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs,array,url}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,placeins,url}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\emergencystretch=1.5em
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}
@@ -21,7 +24,7 @@ for the Variable Euler--Sombor Index of Chemical Trees}}
 \small \href{mailto:kewangchaohong@gmail.com}{kewangchaohong@gmail.com} \quad|\quad
 ORCID: \href{https://orcid.org/0009-0005-2875-719X}{0009-0005-2875-719X}}
 
-\date{December 25, 2026}
+\date{Preprint --- December 25, 2026}
 
 \begin{document}
 \maketitle
@@ -31,7 +34,7 @@ The variable Euler--Sombor index of a simple graph $G = (V, E)$ is defined for
 $\lambda \in (-2, 2)$ by
 $F_\lambda(G) = \sum_{uv \in E(G)} \sqrt{d_u^2 + d_v^2 + \lambda\, d_u d_v}$,
 interpolating between the Sombor index ($\lambda = 0$) and the Euler--Sombor
-index ($\lambda = 1$) of Khanra and Das (\emph{MATCH} \textbf{94}, 2025).
+index ($\lambda = 1$).
 Within the class $\mathcal{T}_{n,k}$ of chemical trees ($\Delta \le 4$) on $n$
 vertices with $k$ pendent vertices, we establish two machine-checked results
 in Lean~4.36.0 / Mathlib~v4.36.0 (zero floating-point arithmetic, standard
@@ -42,9 +45,8 @@ whose $F_\lambda$-ordering reverses strictly and uniquely at the exact radical
 threshold $\lambda_c = (-459 + 24\sqrt{14})/188 \approx -1.9638309719$:
 $T_1^{(m)}$ strictly beats $T_\lambda^{(m)}$ for $\lambda \in (-2, \lambda_c)$,
 and $T_\lambda^{(m)}$ strictly beats $T_1^{(m)}$ for $\lambda > \lambda_c$.
-Second, motivated by Rather and Ali's Open Problem~26 (\emph{MATCH}
-\textbf{97}) and Su's degree-transfer method (\emph{AIMS Math.} \textbf{10},
-2025), we prove that edge-weight convexity and the core chemical-tree transfer
+Second, motivated by Su's degree-transfer method (\emph{AIMS Math.} \textbf{10},
+2025) and the parameter-invariance question on $\lambda \in [0, 2)$, we prove that edge-weight convexity and the core chemical-tree transfer
 inequalities $A_1(\lambda)$ and $A_2(\lambda)$ remain strictly positive on all
 of $\lambda \in [0, 2)$.
 Third, an exact C++17 dynamic programming scan over $n \in [5, 35]$ and $108$
@@ -57,20 +59,28 @@ $\lambda_c$, cross-checked to $60$ decimal digits via \texttt{mpmath}.
 \noindent\textbf{Keywords:} variable Euler--Sombor index; chemical trees;
 pendent vertices; phase transition; Lean~4 formal verification.
 
+\noindent\textbf{MSC 2020:} 05C09, 05C92, 05C35, 68V20.
+
 \section{Introduction}
 
 Degree-based topological indices of chemical trees---trees satisfying maximum degree
 $\Delta(T) \le 4$---play a central role in mathematical chemistry.
-Khanra and Das~\cite{KhanraDas2025} introduced the Euler--Sombor index
-$\mathrm{ES}(G) = \sum_{uv \in E(G)} \sqrt{d_u^2 + d_v^2 + d_u d_v}$ and posed
-extremal problems on trees and molecular graphs.
-Its natural one-parameter deformation, the \emph{variable Euler--Sombor index}, is
+Gutman~\cite{Gutman2024} and Tang, Li, and Deng~\cite{TangLiDeng2024}
+introduced the Euler--Sombor index
+$\mathrm{ES}(G) = \sum_{uv \in E(G)} \sqrt{d_u^2 + d_v^2 + d_u d_v}$,
+and Khanra and Das~\cite{KhanraDas2025} studied extremal problems on trees,
+unicyclic, and molecular graphs.
+Its natural one-parameter deformation, the \emph{variable Euler--Sombor index}
+proposed by Gutman, Red\v{z}epovi\'c, K\i z\i l\i rmak, and
+Kulli~\cite{GutmanEtAl2025}, is
 \begin{equation}\label{eq:vareus}
 F_\lambda(G) = \sum_{uv \in E(G)} f_\lambda(d_u, d_v), \qquad
 f_\lambda(i, j) = \sqrt{i^2 + j^2 + \lambda\, i j}, \qquad \lambda \in (-2, 2).
 \end{equation}
-The condition $\lambda > -2$ guarantees strict positivity of the radicand
-$i^2 + j^2 + \lambda ij = (i - j)^2 + (2 + \lambda) ij$ for all $i, j \ge 1$.
+Since $i^2 + j^2 + \lambda ij = (i - j)^2 + (2 + \lambda) ij$, the weight
+$f_\lambda(i, j)$ is well-defined for all $\lambda \ge -2$ and strictly positive
+for all $\lambda > -2$ and $i, j \ge 1$; here we focus on $\lambda \in (-2, 2)$,
+with $\lambda = 2$ recovering the first Zagreb (edge-degree-sum) index.
 At $\lambda = 0$ one recovers the Sombor index $\mathrm{SO}(G)$, and at $\lambda = 1$
 one recovers $\mathrm{ES}(G)$.
 
@@ -80,9 +90,9 @@ Su~\cite{Su2025} determined extremal chemical trees with prescribed $n$ and $k$ 
 broad class of vertex-degree-based indices including $\mathrm{ES}$ ($\lambda = 1$),
 relying on explicit degree-transfer inequalities among edge types
 $(i, j) \in \{1,2,3,4\}^2$.
-Subsequently, Rather and Ali~\cite{RatherAli2026} formulated Open Problem~26 concerning
-the stability and extremality behavior of variable Euler--Sombor indices on the
-non-negative parameter regime $\lambda \in [0, 2)$.
+A natural stability question is whether these extremal chemical trees remain
+invariant across the non-negative parameter regime $\lambda \in [0, 2)$ and
+where invariance fails on $\lambda \in (-2, 0)$.
 
 A natural question arises: \emph{does the $F_\lambda$-extremal tree in
 $\mathcal{T}_{n,k}$ stay invariant across $\lambda \in (-2, 2)$, or can the optimal
@@ -99,9 +109,9 @@ In this paper we give a complete, machine-checked answer for chemical trees:
     convexity of $a \mapsto f_\lambda(a, c)$ and the core degree-transfer
     inequalities from Su~\cite{Su2025} hold strictly on the entire non-negative
     half-line $\lambda \in [0, 2)$ (with exact negative breakdown thresholds below
-    $-7/4$). We explicitly scope this as a chemical-tree ($\Delta \le 4$) partial
-    resolution and negative-half-line counterexample to parameter invariance, rather
-    than a full resolution of Rather--Ali Open Problem~26 for unrestricted graphs.
+    $-7/4$). We explicitly scope this as a chemical-tree ($\Delta \le 4$) stability
+    result and negative-half-line counterexample to parameter invariance, rather
+    than a statement for unrestricted graphs.
   \item \textbf{Exact DP phase diagram on $5 \le n \le 35$ (computational scan).}
     We run an exact C++17 dynamic program over all feasible $(n, k)$ with
     $5 \le n \le 35$ and $108$ values of $\lambda \in [-1.999, 1.99]$.
@@ -237,8 +247,9 @@ $3.741 < \sqrt{14} < 3.742$ by squaring.
 
 \section{Positive Half-Line Stability (\texorpdfstring{$\lambda \in [0, 2)$}{lambda in [0, 2)})}
 
-To connect the negative-half-line flip with Rather--Ali Open Problem~26~\cite{RatherAli2026}
-and Su's degree-transfer proof~\cite{Su2025} on chemical trees ($\Delta \le 4$), we
+To connect the negative-half-line flip with Su's degree-transfer
+proof~\cite{Su2025} on chemical trees ($\Delta \le 4$) and test parameter
+invariance on $\lambda \in [0, 2)$, we
 establish that every key algebraic inequality governing degree rebalancing remains
 strictly positive across $\lambda \in [0, 2)$ and determine its exact negative
 breakdown threshold.
@@ -387,30 +398,61 @@ code, $60$-digit \texttt{mpmath} verification scripts, and SHA-256 checksummed
 receipts are archived at:
 \begin{itemize}
   \item Repository: \url{https://github.com/aaddbda/variable-euler-sombor-flip-lean}
-  \item Archival Zenodo Concept DOI:
+  \item Archival Zenodo Concept DOI~\cite{KeVarEUSTree2026}:
     \href{https://doi.org/10.5281/zenodo.25622462}{\texttt{10.5281/zenodo.25622462}}.
 \end{itemize}
 The DP output receipt \texttt{vareus\_dp\_n35\_results.json} has SHA-256 digest:\\
 \noindent\texttt{\footnotesize 817940045f6e1b9b495408483ead1714247946a355dc70133d2b5d0d06ca8530}.
 
+\section*{Funding, Conflict of Interest, and AI Assistance Statement}
+
+This work received no external funding. The author declares no competing
+interests. AI coding and proof-engineering assistants were used to help draft
+the C++17 DP code, Lean~4 formalization, and LaTeX manuscript; every formal
+theorem was independently verified by the Lean~4.36.0 kernel, and every
+empirical flip was independently verified at $60$-digit \texttt{mpmath}
+precision.
+
+\FloatBarrier
+
 \begin{thebibliography}{9}
+
+\bibitem{Gutman2024}
+I.~Gutman,
+\emph{Relating Sombor and Euler indices},
+Vojnotehni\v{c}ki glasnik / Military Technical Courier \textbf{72}(1) (2024), 1--12.
+\url{https://doi.org/10.5937/vojtehg72-48818}
+
+\bibitem{TangLiDeng2024}
+Z.-K.~Tang, Y.~Li, and H.-Y.~Deng,
+\emph{The Euler Sombor index of a graph},
+Int.\ J.\ Quantum Chem.\ \textbf{124} (2024), e27387.
+\url{https://doi.org/10.1002/qua.27387}
+
+\bibitem{GutmanEtAl2025}
+I.~Gutman, I.~Red\v{z}epovi\'c, G.~\"O.~K\i z\i l\i rmak, and V.~R.~Kulli,
+\emph{Euler--Sombor index and its congeners},
+Open J.\ Math.\ Sci.\ \textbf{9} (2025), 141--148.
+\url{https://doi.org/10.30538/oms2025.0249}
 
 \bibitem{KhanraDas2025}
 B.~Khanra and S.~Das,
-\emph{Euler--Sombor index of graphs},
-MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{94} (2025), 525--548.
+\emph{Euler Sombor index of trees, unicyclic and chemical graphs},
+MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{94}(2) (2025), 525--548.
+\url{https://doi.org/10.46793/match.94-2.525K}
 
 \bibitem{Su2025}
 Z.~Su,
-\emph{On extremal chemical trees with given number of pendent vertices for
-vertex-degree-based topological indices},
-AIMS Mathematics \textbf{10} (2025), no.~9, 21240--21253.
+\emph{Maximizing chemical trees of some vertex-degree-based topological indices
+with given number of pendant vertices},
+AIMS Mathematics \textbf{10}(9) (2025), 21240--21253.
 \url{https://doi.org/10.3934/math.2025948}
 
-\bibitem{RatherAli2026}
-B.~A.~Rather and A.~Ali,
-\emph{Open Problem~26: Extremality of the variable Euler--Sombor index},
-MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{97} (2026), to appear.
+\bibitem{KeVarEUSTree2026}
+W.~Ke,
+\emph{variable-euler-sombor-flip-lean (v1.0.0)},
+Zenodo (2026).
+\url{https://doi.org/10.5281/zenodo.25622462}
 
 \end{thebibliography}
 
