@@ -12,7 +12,7 @@ $$F_\lambda(T) = \sum_{uv \in E(T)} \sqrt{d_u^2 + d_v^2 + \lambda\, d_u d_v}, \q
 - **Date**: December 25, 2026
 - **License**: Apache-2.0
 - **Target Repository**: https://github.com/aaddbda/variable-euler-sombor-flip-lean
-- **DOI**: `10.5281/zenodo.PENDING`
+- **DOI**: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25622462.svg)](https://doi.org/10.5281/zenodo.25622462) (`10.5281/zenodo.25622462`)
 
 ## Main Results
 
