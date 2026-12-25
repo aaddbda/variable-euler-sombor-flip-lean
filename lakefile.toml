@@ -1,0 +1,18 @@
+name = "VarEUSFlip"
+version = "1.0.0"
+keywords = ["math", "chemical-graph-theory", "euler-sombor", "lean4"]
+defaultTargets = ["VarEUSFlip"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "VarEUSFlip"

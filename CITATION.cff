@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this formal proof, code, or paper, please cite it as below."
+title: "Negative-Parameter Phase Transitions and Positive Stability of the Variable Euler–Sombor Index on Chemical Trees"
+version: 1.0.0
+date-released: 2026-12-25
+license: Apache-2.0
+repository-code: "https://github.com/aaddbda/variable-euler-sombor-flip-lean"
+authors:
+  - family-names: Ke
+    given-names: Wangchaohong
+    affiliation: "East China University of Science and Technology, Shanghai, China"
+    email: kewangchaohong@gmail.com
+    orcid: "https://orcid.org/0009-0005-2875-719X"
+keywords:
+  - variable Euler-Sombor index
+  - chemical trees
+  - phase transition
+  - Lean 4

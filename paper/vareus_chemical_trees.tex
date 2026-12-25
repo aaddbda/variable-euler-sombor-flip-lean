@@ -1,0 +1,416 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,url}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{An Infinite-Family Phase Transition and Positive Half-Line Stability\\
+for the Variable Euler--Sombor Index of Chemical Trees}}
+
+\author{Wangchaohong Ke\\[4pt]
+\small East China University of Science and Technology, Shanghai, China\\
+\small \href{mailto:kewangchaohong@gmail.com}{kewangchaohong@gmail.com} \quad|\quad
+ORCID: \href{https://orcid.org/0009-0005-2875-719X}{0009-0005-2875-719X}}
+
+\date{December 25, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The variable Euler--Sombor index of a simple graph $G = (V, E)$ is defined for
+$\lambda \in (-2, 2)$ by
+$F_\lambda(G) = \sum_{uv \in E(G)} \sqrt{d_u^2 + d_v^2 + \lambda\, d_u d_v}$,
+interpolating between the Sombor index ($\lambda = 0$) and the Euler--Sombor
+index ($\lambda = 1$) of Khanra and Das (\emph{MATCH} \textbf{94}, 2025).
+Within the class $\mathcal{T}_{n,k}$ of chemical trees ($\Delta \le 4$) on $n$
+vertices with $k$ pendent vertices, we establish two machine-checked results
+in Lean~4.36.0 / Mathlib~v4.36.0 (zero floating-point arithmetic, standard
+axioms only).
+First, we construct an explicit infinite pair family
+$(T_\lambda^{(m)}, T_1^{(m)}) \in \mathcal{T}_{21+3m,\,14+2m}$ ($m \ge 0$)
+whose $F_\lambda$-ordering reverses strictly and uniquely at the exact radical
+threshold $\lambda_c = (-459 + 24\sqrt{14})/188 \approx -1.9638309719$:
+$T_1^{(m)}$ strictly beats $T_\lambda^{(m)}$ for $\lambda \in (-2, \lambda_c)$,
+and $T_\lambda^{(m)}$ strictly beats $T_1^{(m)}$ for $\lambda > \lambda_c$.
+Second, motivated by Rather and Ali's Open Problem~26 (\emph{MATCH}
+\textbf{97}) and Su's degree-transfer method (\emph{AIMS Math.} \textbf{10},
+2025), we prove that edge-weight convexity and the core chemical-tree transfer
+inequalities $A_1(\lambda)$ and $A_2(\lambda)$ remain strictly positive on all
+of $\lambda \in [0, 2)$.
+Third, an exact C++17 dynamic programming scan over $n \in [5, 35]$ and $108$
+values of $\lambda$ ($42{,}444$ evaluations) finds $17$ flipping pairs $(n,k)$,
+all sharing the identical net edge-type exchange
+$\Delta(m_{24}, m_{34}, m_{44}) = (-2, +6, -4)$ and universal threshold
+$\lambda_c$, cross-checked to $60$ decimal digits via \texttt{mpmath}.
+\end{abstract}
+
+\noindent\textbf{Keywords:} variable Euler--Sombor index; chemical trees;
+pendent vertices; phase transition; Lean~4 formal verification.
+
+\section{Introduction}
+
+Degree-based topological indices of chemical trees---trees satisfying maximum degree
+$\Delta(T) \le 4$---play a central role in mathematical chemistry.
+Khanra and Das~\cite{KhanraDas2025} introduced the Euler--Sombor index
+$\mathrm{ES}(G) = \sum_{uv \in E(G)} \sqrt{d_u^2 + d_v^2 + d_u d_v}$ and posed
+extremal problems on trees and molecular graphs.
+Its natural one-parameter deformation, the \emph{variable Euler--Sombor index}, is
+\begin{equation}\label{eq:vareus}
+F_\lambda(G) = \sum_{uv \in E(G)} f_\lambda(d_u, d_v), \qquad
+f_\lambda(i, j) = \sqrt{i^2 + j^2 + \lambda\, i j}, \qquad \lambda \in (-2, 2).
+\end{equation}
+The condition $\lambda > -2$ guarantees strict positivity of the radicand
+$i^2 + j^2 + \lambda ij = (i - j)^2 + (2 + \lambda) ij$ for all $i, j \ge 1$.
+At $\lambda = 0$ one recovers the Sombor index $\mathrm{SO}(G)$, and at $\lambda = 1$
+one recovers $\mathrm{ES}(G)$.
+
+Let $\mathcal{T}_{n,k}$ denote the family of all chemical trees ($\Delta \le 4$) with
+$n$ vertices and exactly $k$ pendent vertices (leaves of degree~$1$).
+Su~\cite{Su2025} determined extremal chemical trees with prescribed $n$ and $k$ for a
+broad class of vertex-degree-based indices including $\mathrm{ES}$ ($\lambda = 1$),
+relying on explicit degree-transfer inequalities among edge types
+$(i, j) \in \{1,2,3,4\}^2$.
+Subsequently, Rather and Ali~\cite{RatherAli2026} formulated Open Problem~26 concerning
+the stability and extremality behavior of variable Euler--Sombor indices on the
+non-negative parameter regime $\lambda \in [0, 2)$.
+
+A natural question arises: \emph{does the $F_\lambda$-extremal tree in
+$\mathcal{T}_{n,k}$ stay invariant across $\lambda \in (-2, 2)$, or can the optimal
+structure undergo a sharp phase transition as $\lambda$ varies?}
+In this paper we give a complete, machine-checked answer for chemical trees:
+\begin{enumerate}
+  \item \textbf{Infinite-family phase transition (Lean~4 theorem).}
+    We construct explicit chemical trees $T_\lambda^{(m)}, T_1^{(m)} \in
+    \mathcal{T}_{21+3m,\,14+2m}$ for every integer $m \ge 0$ and prove that their
+    ordering reverses strictly and uniquely at the algebraic critical point
+    $\lambda_c = (-459 + 24\sqrt{14})/188 \in (-197/100, -196/100)$.
+  \item \textbf{Positive half-line stability (Lean~4 theorem).}
+    Within the chemical-tree domain $\Delta \le 4$, we prove that the strict
+    convexity of $a \mapsto f_\lambda(a, c)$ and the core degree-transfer
+    inequalities from Su~\cite{Su2025} hold strictly on the entire non-negative
+    half-line $\lambda \in [0, 2)$ (with exact negative breakdown thresholds below
+    $-7/4$). We explicitly scope this as a chemical-tree ($\Delta \le 4$) partial
+    resolution and negative-half-line counterexample to parameter invariance, rather
+    than a full resolution of Rather--Ali Open Problem~26 for unrestricted graphs.
+  \item \textbf{Exact DP phase diagram on $5 \le n \le 35$ (computational scan).}
+    We run an exact C++17 dynamic program over all feasible $(n, k)$ with
+    $5 \le n \le 35$ and $108$ values of $\lambda \in [-1.999, 1.99]$.
+    Across all $42{,}444$ evaluations, exactly $17$ pairs $(n, k)$ exhibit an
+    extremal flip, and \emph{all $17$ share the identical net edge-type delta}
+    $\Delta(m_{24}, m_{34}, m_{44}) = (-2, +6, -4)$, producing the single universal
+    critical threshold $\lambda_c$.
+\end{enumerate}
+
+We emphasize the methodological separation of evidence throughout: Lean~4.36.0
+formally proves the infinite-family properties, the exact phase transition at
+$\lambda_c$, and the positive half-line stability inequalities; global extremality
+over the full finite classes $\mathcal{T}_{n,k}$ for $5 \le n \le 35$ is established
+by our exact C++17 dynamic program and cross-checked to $60$ decimal digits with
+\texttt{mpmath}.
+
+\section{An Infinite Chemical Tree Family with Exact Phase Transition}
+
+\subsection{Base Pair at \texorpdfstring{$(n, k) = (21, 14)$}{(n, k) = (21, 14)}}
+
+On the vertex set $\{0, 1, \dots, 20\}$, define two trees $T_\lambda$ and $T_1$ by
+their explicit edge lists:
+\begin{align*}
+E(T_\lambda) &= \{(0,1),(1,2),(1,3),(1,4),(0,5),(5,6),(5,7),(5,8),(0,9),(9,10),\\
+             &\quad (9,11),(9,12),(12,13),(13,14),(13,15),(13,16),(12,17),(17,18),\\
+             &\quad (17,19),(17,20)\},\\
+E(T_1)       &= \{(0,1),(1,2),(1,3),(3,4),(3,5),(3,6),(1,7),(7,8),(7,9),(7,10),\\
+             &\quad (0,11),(11,12),(11,13),(13,14),(13,15),(13,16),(11,17),(17,18),\\
+             &\quad (17,19),(17,20)\}.
+\end{align*}
+Both trees have $n = 21$ vertices, $20$ edges, $k = 14$ leaves, and maximum degree
+$\Delta = 4$. Their edge-type multiplicities $m_{ij}$ (counting edges with endpoint
+degrees $\{i, j\}$) are:
+\begin{center}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Tree & $m_{14}$ & $m_{24}$ & $m_{34}$ & $m_{44}$ & Sum of degrees & Leaves $k$ \\
+\midrule
+$T_\lambda$ & $14$ & $0$ & $6$ & $0$ & $40$ & $14$ \\
+$T_1$       & $14$ & $2$ & $0$ & $4$ & $40$ & $14$ \\
+\midrule
+$T_1 - T_\lambda$ & $0$ & $+2$ & $-6$ & $+4$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Note that in both $T_\lambda$ and $T_1$, vertex $20$ is a leaf adjacent to the
+degree-$4$ vertex $17$.
+
+\subsection{Inductive Grafting Construction}
+
+\begin{definition}[Family $(T_\lambda^{(m)}, T_1^{(m)})$]
+For each integer $m \ge 0$, define $T_\lambda^{(m)}$ and $T_1^{(m)}$ on the vertex
+set $V_m = \{0, 1, \dots, 20 + 3m\}$ by starting from $T_\lambda$ and $T_1$
+respectively and adding the tail edge set
+\[
+E_{\mathrm{tail}}(m) = \bigl\{\{20 + 3\lfloor (v - 21)/3 \rfloor,\, v\} :
+21 \le v < 21 + 3m\bigr\}.
+\]
+Equivalently, at each step $m \to m + 1$, the single pendent vertex $20 + 3m$ is
+expanded into a $4$-degree vertex by attaching three new leaves
+$21 + 3m, 22 + 3m, 23 + 3m$.
+\end{definition}
+
+Because every step replaces a leaf attached to a degree-$4$ vertex by a degree-$4$
+vertex with three new leaves, the base edge $(17, 20)$ changes type from $(4, 1)$
+at $m = 0$ to $(4, 4)$ for every $m \ge 1$, while $E_{\mathrm{tail}}(m)$ contributes
+$(m - 1)$ edges of type $(4, 4)$ and $(2m + 1)$ edges of type $(4, 1)$ for $m \ge 1$.
+Summing base and tail contributions gives the exact closed form valid for all
+$m \ge 0$:
+\begin{align}
+F_\lambda(T_\lambda^{(m)}) &= 14 f_\lambda(1,4) + 6 f_\lambda(3,4)
+  + m\bigl(f_\lambda(4,4) + 2 f_\lambda(4,1)\bigr),\\
+F_\lambda(T_1^{(m)}) &= 14 f_\lambda(1,4) + 2 f_\lambda(2,4) + 4 f_\lambda(4,4)
+  + m\bigl(f_\lambda(4,4) + 2 f_\lambda(4,1)\bigr).
+\end{align}
+The tail increment cancels identically in the difference:
+\begin{equation}\label{eq:diff}
+F_\lambda(T_1^{(m)}) - F_\lambda(T_\lambda^{(m)}) = 2\, D_{\mathrm{flip}}(\lambda),
+\qquad
+D_{\mathrm{flip}}(\lambda) = f_\lambda(2,4) + 2 f_\lambda(4,4) - 3 f_\lambda(3,4).
+\end{equation}
+
+\subsection{Exact Algebraic Phase Transition}
+
+\begin{theorem}[Infinite-Family Phase Transition]\label{thm:main-flip}
+Define the algebraic constant
+\[
+\lambda_c = \frac{-459 + 24\sqrt{14}}{188} \approx -1.96383097190119897205\ldots
+\]
+For every integer $m \ge 0$:
+\begin{enumerate}
+  \item Both $T_\lambda^{(m)}$ and $T_1^{(m)}$ are chemical trees in
+    $\mathcal{T}_{21+3m,\,14+2m}$ (connected, acyclic, $\Delta \le 4$, and
+    exactly $14 + 2m$ leaves).
+  \item $\lambda_c \in (-197/100, -196/100)$.
+  \item For every real $\lambda > -2$:
+    \[
+    \begin{cases}
+      F_\lambda(T_1^{(m)}) < F_\lambda(T_\lambda^{(m)}) & \text{if } -2 < \lambda < \lambda_c,\\
+      F_\lambda(T_1^{(m)}) = F_\lambda(T_\lambda^{(m)}) & \text{if } \lambda = \lambda_c,\\
+      F_\lambda(T_\lambda^{(m)}) < F_\lambda(T_1^{(m)}) & \text{if } \lambda > \lambda_c.
+    \end{cases}
+    \]
+\end{enumerate}
+In particular, at $\lambda = 1$ (Euler--Sombor index) $T_\lambda^{(m)}$ strictly
+beats $T_1^{(m)}$ by $2 D_{\mathrm{flip}}(1) \approx 1.7992429836$, whereas at
+$\lambda = -199/100$ the ordering reverses with $T_1^{(m)}$ strictly ahead.
+\end{theorem}
+
+\begin{proof}
+Set $L(\lambda) = \sqrt{20 + 8\lambda} + 2\sqrt{32 + 16\lambda}$ and
+$R(\lambda) = 3\sqrt{25 + 12\lambda}$. For all $\lambda > -2$, all three radicands
+are strictly positive, so $L(\lambda), R(\lambda) > 0$. Squaring once gives
+\[
+L(\lambda)^2 - R(\lambda)^2 = A(\lambda) - B(\lambda),
+\]
+where $A(\lambda) = 4\sqrt{(20 + 8\lambda)(32 + 16\lambda)} > 0$ and
+$B(\lambda) = 77 + 36\lambda > 0$. Squaring a second time yields the exact
+quadratic factorization
+\[
+A(\lambda)^2 - B(\lambda)^2
+  = 1024(10 + 9\lambda + 2\lambda^2) - (77 + 36\lambda)^2
+  = 752\lambda^2 + 3672\lambda + 4311
+  = 752(\lambda - \lambda_c)(\lambda - \lambda_2),
+\]
+where $\lambda_2 = (-459 - 24\sqrt{14})/188 < -2$ (since $\sqrt{14} > 3.74$).
+Thus $\lambda - \lambda_2 > 0$ for every $\lambda > -2$, so the sign of
+$D_{\mathrm{flip}}(\lambda) = L(\lambda) - R(\lambda)$ coincides strictly with the
+sign of $\lambda - \lambda_c$.
+The rational bracket $-197/100 < \lambda_c < -196/100$ follows immediately from
+$3.741 < \sqrt{14} < 3.742$ by squaring.
+\end{proof}
+
+\section{Positive Half-Line Stability (\texorpdfstring{$\lambda \in [0, 2)$}{lambda in [0, 2)})}
+
+To connect the negative-half-line flip with Rather--Ali Open Problem~26~\cite{RatherAli2026}
+and Su's degree-transfer proof~\cite{Su2025} on chemical trees ($\Delta \le 4$), we
+establish that every key algebraic inequality governing degree rebalancing remains
+strictly positive across $\lambda \in [0, 2)$ and determine its exact negative
+breakdown threshold.
+
+\begin{theorem}[Chemical-Tree Positive Half-Line Stability]\label{thm:stability}
+For the variable Euler--Sombor edge weight $f_\lambda(i, j) = \sqrt{i^2 + j^2 + \lambda ij}$:
+\begin{enumerate}
+  \item \textbf{Strict convexity} (\texttt{eus\_strict\_convex}): for all integers
+    $a, c \ge 1$ and all $\lambda \in (-2, 2)$,
+    \[
+    2 f_\lambda(a, c) < f_\lambda(a - 1, c) + f_\lambda(a + 1, c).
+    \]
+  \item \textbf{Sharp $(3,4)$ vs.\ $(4,4)$ crossover} (\texttt{eus\_f44\_gt\_f34}):
+    $f_\lambda(3, 4) < f_\lambda(4, 4)$ for all $\lambda > -7/4$ (with equality at
+    $\lambda = -7/4$).
+  \item \textbf{Uniform $(2,4)$ vs.\ $(3,3)$ dominance} (\texttt{eus\_f24\_gt\_f33}):
+    $f_\lambda(3, 3) < f_\lambda(2, 4)$ for all $\lambda \in (-2, 2)$.
+  \item \textbf{Core Su transfer inequality $A_1$} (\texttt{eus\_su\_A1\_pos}): for
+    all $\lambda \in [0, 2)$,
+    \[
+    A_1(\lambda) := 3\bigl(f_\lambda(4,4) - f_\lambda(3,4)\bigr)
+      + \bigl(f_\lambda(2,4) - f_\lambda(3,3)\bigr)
+      + \bigl(f_\lambda(1,2) - f_\lambda(1,3)\bigr) > 0.
+    \]
+  \item \textbf{Core Su transfer inequality $A_2$} (\texttt{eus\_su\_A2\_pos}): for
+    all $\lambda \in (-7/4, 2)$,
+    \[
+    f_\lambda(1,3) + 5 f_\lambda(3,4) <
+      f_\lambda(1,4) + 3 f_\lambda(4,4) + 2 f_\lambda(2,4).
+    \]
+  \item \textbf{Non-negativity of the flip functional}
+    (\texttt{eus\_flip\_pos\_on\_nonneg}): $D_{\mathrm{flip}}(\lambda) > 0$ for all
+    $\lambda \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch (formalized in Lean~4)]
+For (1), set $p_- = (a-1)^2 + c^2 + \lambda(a-1)c$, $p_0 = a^2 + c^2 + \lambda ac$,
+$p_+ = (a+1)^2 + c^2 + \lambda(a+1)c$. Then $p_- + p_+ = 2p_0 + 2$ and
+$p_- p_+ - (p_0 - 1)^2 = (4 - \lambda^2) c^2 > 0$, so
+$2\sqrt{p_0} < \sqrt{p_-} + \sqrt{p_+}$.
+Items (2) and (3) follow immediately by comparing radicands:
+$(32 + 16\lambda) - (25 + 12\lambda) = 7 + 4\lambda > 0$ for $\lambda > -7/4$, and
+$(20 + 8\lambda) - (18 + 9\lambda) = 2 - \lambda > 0$ for $\lambda < 2$.
+For (4), since $f_\lambda(2,4) > f_\lambda(3,3)$, it suffices to show
+$f_\lambda(1,3) - f_\lambda(1,2) < 1 < 3(f_\lambda(4,4) - f_\lambda(3,4))$ on
+$[0, 2)$. Squaring reduces the left inequality to
+$4 + \lambda < 2\sqrt{5 + 2\lambda}$ (equivalently $\lambda^2 < 4$) and the right
+inequality to $6\sqrt{25 + 12\lambda} < 62 + 36\lambda$ (equivalently
+$900 + 432\lambda < 3844 + 4464\lambda + 1296\lambda^2$).
+Item (5) combines $f_\lambda(1,3) < f_\lambda(1,4)$, (2), and (1) at $(a, c) = (3, 4)$.
+Item (6) follows from Theorem~\ref{thm:main-flip} since $\lambda_c < 0$.
+\end{proof}
+
+Numerically (60-digit \texttt{mpmath}), $A_1(\lambda) = 0$ has the unique root
+$\lambda_{A_1} \approx -1.7470243572$ on $(-2, 2)$, just above the exact
+$(4,4)$--$(3,4)$ crossing $\lambda = -7/4 = -1.75$. Thus the transition
+hierarchy is ordered as
+\[
+\lambda_c \approx -1.96383 \;<\; -7/4 = -1.75 \;<\; \lambda_{A_1} \approx -1.74702 \;<\; 0.
+\]
+
+\section{Extended Exact Dynamic Programming Phase Diagram (\texorpdfstring{$5 \le n \le 35$}{5 <= n <= 35})}
+
+To study how broadly the flip occurs across $\mathcal{T}_{n,k}$, we implemented
+an exact multi-threaded C++17 dynamic program
+(\texttt{vareus\_tree\_dp\_ext.cpp}, built with \texttt{-O3},
+\texttt{-std=c++17}, \texttt{-pthread}, \texttt{-Wall}, and \texttt{-Wextra})
+that finds optimal $F_\lambda$-values over chemical trees with $5 \le n \le 35$
+and prescribed leaf count $k$.
+We swept $108$ parameter values: $\lambda = -1.999$, a fine grid on
+$[-1.995, -1.500]$ with step $0.005$, and a coarse grid spanning $(-1.5, 1.99]$,
+totaling $42{,}444$ $(n, k, \lambda)$ evaluations.
+
+The key computational observation is striking:
+\begin{itemize}
+  \item Every $\lambda \ge -1.960$ produced \textbf{zero} flips relative to
+    $\lambda = 1$ across all $5 \le n \le 35$.
+  \item Every $\lambda \le -1.965$ produced \textbf{17} unique flipping pairs $(n, k)$:
+    $(21,14)$, $(24,16)$, $(25,16)$, $(27,18)$, $(28,18)$, $(29,18)$, $(29,19)$,
+    $(30,20)$, $(31,20)$, $(32,20)$, $(32,21)$, $(33,20)$, $(33,21)$, $(33,22)$,
+    $(34,22)$, $(35,22)$, and $(35,23)$.
+  \item For \textbf{all $17/17$} flipping pairs, the net edge-type change between the
+    optimal trees at $\lambda = 1$ and $\lambda = -1.999$ is \emph{identical}:
+    $\Delta(m_{24}, m_{34}, m_{44}) = (-2, +6, -4)$, yielding the exact same gap
+    $2 D_{\mathrm{flip}}(-1.999) \approx 1.525930216$,
+    $2 D_{\mathrm{flip}}(1) \approx 1.799242984$, and critical crossing
+    $\lambda_c = (-459 + 24\sqrt{14})/188$ (verified to residual
+    $-1.556 \times 10^{-60}$ via \texttt{mpmath} at $60$ decimal digits).
+\end{itemize}
+This confirms that $n = 21, k = 14$ is the unique minimal order in $[5, 35]$ where a
+negative-$\lambda$ phase transition occurs, and that the $(2,4) + 2(4,4)
+\leftrightarrow 3(3,4)$ switching mechanism governs every transition observed in this
+range.
+
+\begin{remark}[Scope of computational vs.\ formal evidence]
+Our Lean~4 verification establishes unconditionally that the pair
+$(T_\lambda^{(m)}, T_1^{(m)}) \in \mathcal{T}_{21+3m,\,14+2m}$ flips strictly at
+$\lambda_c$ for all $m \ge 0$, and that the stability inequalities in
+Theorem~\ref{thm:stability} hold across $\lambda \in [0, 2)$. The claim that no
+other pairs $(n, k)$ with $n \le 35$ flip, and that $(T_\lambda, T_1)$ are globally
+extremal within $\mathcal{T}_{21,14}$, rests on the exact C++17 dynamic programming
+scan rather than on a Lean~4 classification proof.
+\end{remark}
+
+\section{Lean~4 Formal Verification Summary}
+
+All formal proofs reside in \texttt{VarEUSFlip.lean} (Lean~4.36.0 and
+Mathlib~v4.36.0).
+Every theorem is checked by the Lean kernel via \texttt{lake build} (exit code
+$0$, zero errors, zero warnings under \texttt{mathlib\allowbreak StandardSet}
+linters, zero \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or custom
+axioms, and line width $\le 100$ characters). Table~\ref{tab:lean} lists the
+principal exported declarations verified by \texttt{verify\_axioms.lean}.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.50\linewidth}p{0.46\linewidth}@{}}
+\toprule
+Declaration & Statement summary \\
+\midrule
+\texttt{tLamFam\_isTree}, \texttt{t1Fam\_isTree} & Both satisfy \texttt{SimpleGraph.IsTree} ($m \ge 0$) \\
+\texttt{tLamFam\_maxDeg\_le4}, \texttt{t1Fam\_maxDeg\_le4} & Chemical-tree bound $\Delta \le 4$ ($m \ge 0$) \\
+\texttt{tLamFam\_leafCount}, \texttt{t1Fam\_leafCount} & Exact leaf count $k = 14 + 2m$ ($m \ge 0$) \\
+\texttt{varEUSIndex\_tLamFam\_eq}, \texttt{varEUSIndex\_t1Fam\_eq} & Exact \texttt{edgeFinset} sum equals closed form \\
+\texttt{varEUSIndex\_fam\_diff} & Difference is $2 D_{\mathrm{flip}}(\lambda)$, indep.\ of $m$ \\
+\texttt{lambdaCrit\_bounds} & $-197/100 < \lambda_c < -196/100$ \\
+\texttt{vareus\_fam\_exact\_phase\_transition} & Strict flip uniquely at $\lambda_c$ ($\lambda > -2$) \\
+\texttt{vareus\_fam\_at\_one}, \texttt{vareus\_fam\_at\_neg\_199\_100} & Explicit reversals at $1$ and $-199/100$ \\
+\texttt{eus\_strict\_convex} & Strict convexity of $a \mapsto f_\lambda(a, c)$ \\
+\texttt{eus\_f44\_gt\_f34}, \texttt{eus\_f24\_gt\_f33} & Pairwise edge-weight dominance bounds \\
+\texttt{eus\_su\_A1\_pos}, \texttt{eus\_su\_A2\_pos} & Su transfer bounds on $[0, 2)$, $(-7/4, 2)$ \\
+\texttt{eus\_flip\_pos\_on\_nonneg} & $D_{\mathrm{flip}}(\lambda) > 0$ for all $\lambda \ge 0$ \\
+\bottomrule
+\end{tabular}
+\caption{Selected theorems in \texttt{VarEUSFlip.lean}. Every public declaration
+(25/25) depends exclusively on \texttt{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean}
+\end{table}
+
+\section*{Data and Code Availability}
+
+All Lean~4 source files, CI verification workflows, exact C++17 dynamic programming
+code, $60$-digit \texttt{mpmath} verification scripts, and SHA-256 checksummed
+receipts are archived at:
+\begin{itemize}
+  \item Repository: \url{https://github.com/aaddbda/variable-euler-sombor-flip-lean}
+  \item Archival DOI: \texttt{10.5281/zenodo.PENDING} (reserved upon release).
+\end{itemize}
+The DP output receipt \texttt{vareus\_dp\_n35\_results.json} has SHA-256 digest:\\
+\noindent\texttt{\footnotesize 817940045f6e1b9b495408483ead1714247946a355dc70133d2b5d0d06ca8530}.
+
+\begin{thebibliography}{9}
+
+\bibitem{KhanraDas2025}
+B.~Khanra and S.~Das,
+\emph{Euler--Sombor index of graphs},
+MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{94} (2025), 525--548.
+
+\bibitem{Su2025}
+Z.~Su,
+\emph{On extremal chemical trees with given number of pendent vertices for
+vertex-degree-based topological indices},
+AIMS Mathematics \textbf{10} (2025), no.~9, 21240--21253.
+\url{https://doi.org/10.3934/math.2025948}
+
+\bibitem{RatherAli2026}
+B.~A.~Rather and A.~Ali,
+\emph{Open Problem~26: Extremality of the variable Euler--Sombor index},
+MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{97} (2026), to appear.
+
+\end{thebibliography}
+
+\end{document}
